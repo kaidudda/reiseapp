@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="de">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Travel Planner | Deine perfekte Reise</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=Playfair+Display:ital,wght@0,400;0,600;1,700&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="./style.css">
+</head>
+
+<body>
+
+  <div id="app-container">
+
+    <!-- HEADER -->
+    <header>
+      <a href="#" class="logo">AI Travel<span>Planner</span></a>
+      <!-- Optional: User-Account Icon oder ähnliches -->
+    </header>
+
+    <!-- VIEW 1: LANDING SITE -->
+    <div id="view-landing">
+      <div class="landing-content">
+        <div class="match-badge" style="background:rgba(255,255,255,0.2); color:white; border:1px solid white;">Beta
+          Version 1.0</div>
+        <h1>Entdecke die Welt, <br>die zu <i>dir</i> passt.</h1>
+        <p class="landing-subtitle">Unsere KI analysiert Tausende von Datenpunkten, um deine absolut perfekte Reise
+          zusammenzustellen. Flug, Hotel & Erlebnisse – in Sekunden.</p>
+        <button id="btn-start-planning" class="btn-xl">Reise jetzt planen ✨</button>
+      </div>
+    </div>
+
+    <!-- VIEW 2: WIZARD -->
+    <div id="view-wizard" class="hidden">
+      <div class="wizard-container">
+        <div class="progress-bar">
+          <div class="progress-fill" style="width: 33%"></div>
+        </div>
+
+        <div class="wizard-body" id="wizard-content">
+          <!-- Content wird via JS injectet -->
+        </div>
+
+        <div class="wizard-footer">
+          <button id="btn-back" class="btn-secondary">Zurück</button>
+          <button id="btn-next" class="btn-primary">Weiter</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 3: LOADING -->
+    <div id="view-loading" class="hidden">
+      <div class="loader"></div>
+      <h2 id="loading-status">Starte Analyse...</h2>
+      <p style="margin-top:20px; color:#888;">Bitte schließe das Fenster nicht.</p>
+    </div>
+
+    <!-- VIEW 4: RESULT -->
+    <div id="view-result" class="hidden">
+      <div class="result-header">
+        <div class="match-badge" id="res-score">Match Score: 98%</div>
+        <h1>Dein perfektes Abenteuer: <span id="res-destination" style="color:var(--primary);">Bali</span></h1>
+        <p id="res-summary" style="max-width:700px; margin:0 auto; color:var(--text-light);">...</p>
+        <button id="btn-restart" class="btn-secondary" style="margin-top:20px;">Neue Suche</button>
+      </div>
+
+      <div class="trip-grid">
+        <!-- Main Content -->
+        <div class="trip-main">
+          <div class="section-card" style="border:1px solid var(--primary); background:rgba(255,255,255,0.8);">
+            <h3 style="color:var(--primary);">🌟 Unsere Empfehlung für dich</h3>
+            <p id="res-desc-long" style="font-size:1.1rem; line-height:1.6; color:#444;">
+              Basierend auf deinen Wünschen haben wir dieses Ziel ausgewählt. Es passt perfekt zu deinem Budget und
+              deinen Interessen.
+              Genieße die lokalen Highlights und entspanne dich in unseren top-bewerteten Unterkünften.
+            </p>
+          </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="trip-sidebar">
+          <div class="section-card">
+            <h3>🏨 Empfohlene Hotels</h3>
+            <div id="res-hotels">
+              <!-- Items via JS -->
+            </div>
+          </div>
+
+          <div class="section-card" style="background:var(--text-dark); color:white;">
+            <h3 style="color:white; border-color:rgba(255,255,255,0.1);">✈️ Flug-Deal</h3>
+            <p>Direktflug • Qatar Airways</p>
+            <h2 style="font-size:2rem; margin:10px 0;">850€ <span style="font-size:1rem; opacity:0.7;">p.P.</span></h2>
+            <button class="btn-primary" style="width:100%; margin-top:10px; background:var(--secondary);">Jetzt
+              buchen</button>
+          </div>
+        </div>
+      </div>
+      <!-- FOOTER -->
+      <footer class="app-footer">
+        <div class="footer-content">
+          <p>&copy; 2024 AI Travel Planner. Alle Rechte vorbehalten.</p>
+          <div class="footer-links">
+            <button onclick="window.showLegal('impressum')">Impressum</button>
+            <button onclick="window.showLegal('privacy')">Datenschutz</button>
+          </div>
+          <p class="affiliate-disclaimer">
+            * Wir finanzieren uns durch Affiliate-Links. Wenn du über unsere Links buchst, erhalten wir eine kleine
+            Provision. Für dich entstehen keine Mehrkosten. Danke für deinen Support! ❤️
+          </p>
+        </div>
+      </footer>
+
+      <!-- LEGAL MODAL -->
+      <div id="legal-modal" class="hidden">
+        <div class="modal-overlay" onclick="window.closeLegal()"></div>
+        <div class="modal-content">
+          <button class="close-btn" onclick="window.closeLegal()">×</button>
+          <div id="legal-body">
+            <!-- Content via JS -->
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <script type="module" src="/main.js"></script>
+</body>
+
+</html>
