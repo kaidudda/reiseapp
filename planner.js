@@ -31,7 +31,11 @@ const state = {
         departure: [], // Array of objects {code, name}
         budget: 2500, // p.P.
         travelStyle: '',
-        interests: []
+        budget: 2500, // p.P.
+        travelStyle: '',
+        interests: [],
+        vibe: '', // new
+        pace: ''  // new
     },
     isGenerating: false
 };
@@ -81,21 +85,11 @@ function bindEvents() {
         });
     }
 
-    // Secret Settings Trigger (Triple Click on Title or dedicated small icon)
-    const settingsBtn = document.createElement('div');
-    settingsBtn.innerHTML = '⚙️';
-    settingsBtn.style.cssText = 'position:fixed; bottom:20px; right:20px; font-size:1.5rem; cursor:pointer; opacity:0.3; z-index:1000; transition:opacity 0.3s;';
-    settingsBtn.onmouseover = () => settingsBtn.style.opacity = '1';
-    settingsBtn.onmouseout = () => settingsBtn.style.opacity = '0.3';
-    settingsBtn.onclick = () => {
-        const key = prompt("OpenAI API Key eingeben (beginnt mit sk-):", "");
-        if (key && key.startsWith('sk-')) {
-            window.setApiKey(key);
-        } else if (key) {
-            alert("Ungültiges Format. Key muss mit 'sk-' beginnen.");
-        }
-    };
-    document.body.appendChild(settingsBtn);
+    // Admin Dashboard / Settings Trigger (Static HTML)
+
+
+    // Load saved key on startup
+    aiService.loadKey();
 
     if (nextBtn) {
         nextBtn.addEventListener('click', () => {
@@ -124,7 +118,8 @@ function bindEvents() {
         restartBtn.addEventListener('click', () => {
             // Reset full state
             state.step = 0;
-            state.preferences = { destinationType: '', region: [], locationInput: '', specialRequests: '', dateMode: 'flexible', duration: 14, startDate: '', endDate: '', travelers: 'couple', adults: 2, children: 0, rooms: 1, departure: [], budget: 2500, travelStyle: '', interests: [] };
+            state.step = 0;
+            state.preferences = { destinationType: '', region: [], locationInput: '', specialRequests: '', dateMode: 'flexible', duration: 14, startDate: '', endDate: '', travelers: 'couple', adults: 2, children: 0, rooms: 1, departure: [], budget: 2500, travelStyle: '', interests: [], vibe: '', pace: '' };
             showView('landing');
         });
     }
@@ -146,8 +141,8 @@ function updateWizard() {
     let html = '';
     nextBtn.textContent = 'Weiter';
 
-    // Now 5 steps total
-    const progress = (state.step / 5) * 100;
+    // Now 6 steps total
+    const progress = (state.step / 6) * 100;
     document.querySelector('.progress-fill').style.width = `${progress}%`;
 
     switch (state.step) {
@@ -326,8 +321,53 @@ function updateWizard() {
       `;
             break;
 
+            break;
+
         case 5:
-            // STEP 5: Interests + Special Requests
+            // STEP 5: Vibe & Pace (NEW)
+            let vibeOptions = '';
+
+            // Dynamic Vibe Logic
+            const travelerType = state.preferences.travelers;
+
+            if (travelerType === 'couple') {
+                vibeOptions += renderOptionCard('vibe', 'romantic', '🌹', 'Romantisch', 'Zeit zu zweit');
+            } else if (travelerType === 'family') {
+                vibeOptions += renderOptionCard('vibe', 'family', '🧸', 'Familienfreundlich', 'Spaß für alle');
+            }
+
+            // Standard vibes for everyone (or specific others)
+            vibeOptions += renderOptionCard('vibe', 'authentic', '🏮', 'Authentisch', 'Land & Leute');
+            vibeOptions += renderOptionCard('vibe', 'luxury', '💎', 'Exklusiv', 'Full Service');
+
+            // Show "Social" mainly for Friends/Solo, but available for others too (maybe less relevant for families?)
+            if (travelerType === 'friends' || travelerType === 'solo' || travelerType === 'couple') {
+                vibeOptions += renderOptionCard('vibe', 'social', '🎉', 'Social / Party', 'Leute treffen');
+            }
+
+
+            html = `
+        <h3>Atmosphäre & Tempo</h3>
+        <p class="step-desc">Wie soll sich die Reise anfühlen?</p>
+        
+        <h3 style="margin-bottom:15px; color:var(--primary); font-size:1.3rem;">✨ Vibe</h3>
+        <div class="options-grid">
+            ${vibeOptions}
+        </div>
+
+        <div style="height:30px;"></div>
+
+        <h3 style="margin-bottom:15px; color:var(--primary); font-size:1.3rem;">⏳ Tempo</h3>
+        <div class="options-grid">
+            ${renderOptionCard('pace', 'relaxed', '🐢', 'Entspannt', 'Kein Stress')}
+            ${renderOptionCard('pace', 'balanced', '⚖️', 'Ausgewogen', 'Mix aus beidem')}
+            ${renderOptionCard('pace', 'fast', '🐇', 'Power-Trip', 'Viel sehen')}
+        </div>
+      `;
+            break;
+
+        case 6:
+            // STEP 6: Interests + Special Requests
             html = `
         <h3>Was ist dir wichtig?</h3>
         <p class="step-desc">Wähle bis zu 3 Interessen und teile uns besondere Wünsche mit.</p>
@@ -351,7 +391,7 @@ function updateWizard() {
             nextBtn.textContent = 'Reise generieren ✨';
             break;
 
-        case 6:
+        case 7:
             startLoadingSimulation();
             return;
     }
@@ -430,6 +470,14 @@ function attachOptionListeners() {
             const isMulti = card.dataset.multi === 'true';
 
             if (isMulti) {
+                // SPECIAL: Region is strictly Single-Select (Radio behavior), but stored as Array for AI compatibility
+                if (key === 'region') {
+                    state.preferences[key] = [value];
+                    document.querySelectorAll(`.option-card[data-key="${key}"]`).forEach(el => el.classList.remove('active'));
+                    card.classList.add('active');
+                    return;
+                }
+
                 if (state.preferences[key].includes(value)) {
                     state.preferences[key] = state.preferences[key].filter(i => i !== value);
                     card.classList.remove('active');
@@ -583,6 +631,11 @@ async function generateAndShowTrip() {
     if (aiService.isReady()) {
         try {
             document.getElementById('loading-status').textContent = "Frage die AI nach Insider-Tipps... 🤖";
+
+            // DEBUGGING: Verify what we are actually sending
+            // DEBUG CHECK REMOVED
+
+
             const aiResult = await aiService.generateTrip(state.preferences);
             currentTripResult = aiResult;
             console.log("AI Trip Generated:", currentTripResult);
@@ -601,181 +654,323 @@ async function generateAndShowTrip() {
 }
 
 function renderResult() {
-    if (!currentTripResult) return;
+    try {
+        if (!currentTripResult) return;
 
-    document.getElementById('res-destination').textContent = currentTripResult.destination;
-    // document.getElementById('res-summary').textContent = currentTripResult.summary; // Removed redundant top summary
-    document.getElementById('res-summary').style.display = 'none'; // Hide top summary to avoid duplication
+        // Define local variable to avoid ReferenceError
+        let hotelContainer = null;
 
-    const descLong = document.getElementById('res-desc-long');
-    if (descLong) {
-        descLong.textContent = currentTripResult.summary || "Eine perfekte Reise basierend auf deinen Wünschen.";
-    }
+        // DEBUG TRACE
+        // alert("Trace 1: Rendering started for " + currentTripResult.destination);
 
-    const MATCH_SCORE = currentTripResult.matchScore || 95;
-    document.getElementById('res-score').textContent = `Match Score: ${MATCH_SCORE}%`;
+        // --- 1. POPULATE HEADER INFO ---
+        const destEl = document.getElementById('res-destination');
+        if (destEl) destEl.textContent = currentTripResult.destination;
 
+        const summaryEl = document.getElementById('res-summary');
+        if (summaryEl) summaryEl.style.display = 'none';
 
-    const hotelContainer = document.getElementById('res-hotels');
-    const dateParams = (state.preferences.dateMode === 'fixed' && state.preferences.startDate)
-        ? { start: state.preferences.startDate, end: state.preferences.endDate }
-        : null;
+        const MATCH_SCORE = currentTripResult.matchScore || 95;
+        const scoreEl = document.getElementById('res-score');
+        if (scoreEl) scoreEl.textContent = `Match Score: ${MATCH_SCORE}%`;
 
-    // --- NEW: Booking Split Section ---
-    const showCar = state.preferences.rentalCar;
-    const bookingSection = document.createElement('div');
-    bookingSection.className = 'booking-split-container';
-    bookingSection.style.cssText = `display:grid; grid-template-columns: ${showCar ? '1fr 1fr 1fr' : '1fr 1fr'}; gap:20px; margin-bottom:40px;`;
+        // --- NEW: SHARE BUTTON HEADER ---
+        const existingShare = document.getElementById('header-share-btn');
+        if (existingShare) existingShare.remove();
 
-    // 1. Flight Column
-    const flightLink = affiliate.getFlightLink(
-        state.preferences.departure[0]?.code,
-        currentTripResult.flights?.[0]?.to || '',
-        state.preferences.startDate
-    );
-
-    // 2. Hotel Link (General search for dest)
-    const hotelSearchLink = affiliate.getPackageLink(currentTripResult.destination);
-
-    // 3. Car Link
-    const carRentalLink = affiliate.getCarRentalLink(currentTripResult.destination);
-
-    let columnsHTML = `
-        <a href="${flightLink}" target="_blank" class="booking-col-card" style="background:#E3F2FD; padding:20px; border-radius:16px; text-decoration:none; color:#1565C0; display:flex; flex-direction:column; align-items:center; text-align:center; transition:transform 0.2s;">
-            <div style="font-size:2.5rem; margin-bottom:10px;">✈️</div>
-            <h3 style="margin:0; font-size:1.2rem;">Flüge</h3>
-            <p style="font-size:0.9rem; opacity:0.8;">Beste Verbindungen.</p>
-            <span style="margin-top:15px; background:#fff; padding:8px 16px; border-radius:20px; font-weight:bold; box-shadow:0 2px 5px rgba(0,0,0,0.05);">Suchen ↗️</span>
-        </a>
-
-        <a href="${hotelSearchLink}" target="_blank" class="booking-col-card" style="background:#E8F5E9; padding:20px; border-radius:16px; text-decoration:none; color:#2E7D32; display:flex; flex-direction:column; align-items:center; text-align:center; transition:transform 0.2s;">
-            <div style="font-size:2.5rem; margin-bottom:10px;">🏨</div>
-            <h3 style="margin:0; font-size:1.2rem;">Hotel</h3>
-            <p style="font-size:0.9rem; opacity:0.8;">Unterkunft finden.</p>
-            <span style="margin-top:15px; background:#fff; padding:8px 16px; border-radius:20px; font-weight:bold; box-shadow:0 2px 5px rgba(0,0,0,0.05);">Ansehen ↗️</span>
-        </a>
-    `;
-
-    if (showCar) {
-        columnsHTML += `
-        <a href="${carRentalLink}" target="_blank" class="booking-col-card" style="background:#FFF3E0; padding:20px; border-radius:16px; text-decoration:none; color:#E65100; display:flex; flex-direction:column; align-items:center; text-align:center; transition:transform 0.2s;">
-            <div style="font-size:2.5rem; margin-bottom:10px;">🚗</div>
-            <h3 style="margin:0; font-size:1.2rem;">Mietwagen</h3>
-            <p style="font-size:0.9rem; opacity:0.8;">Mobil vor Ort.</p>
-            <span style="margin-top:15px; background:#fff; padding:8px 16px; border-radius:20px; font-weight:bold; box-shadow:0 2px 5px rgba(0,0,0,0.05);">Vergleichen ↗️</span>
-        </a>
-        `;
-    }
-
-    bookingSection.innerHTML = columnsHTML;
-
-    // Add Hover Effect via JS (Inline simplification)
-    bookingSection.querySelectorAll('.booking-col-card').forEach(card => {
-        card.onmouseover = () => card.style.transform = 'translateY(-5px)';
-        card.onmouseout = () => card.style.transform = 'translateY(0)';
-    });
-
-
-    // Insert before hotels list
-    if (hotelContainer) {
-        // Clear previous injections if re-rendering is tricky but innerHTML clears children usually. 
-        // We prepend this section to the hotels container parent or insertBefore.
-
-        // Actually, let's put it at the TOP of the result view or JUST before the hotel list.
-        const parent = hotelContainer.parentNode;
-        // Check if we already appended it (to avoid dupes on re-render)
-        const oldSplit = parent.querySelector('.booking-split-container');
-        if (oldSplit) oldSplit.remove();
-
-        parent.insertBefore(bookingSection, hotelContainer);
-
-        // ... (Existing Hotel Rendering Logic) ...
-        if (currentTripResult.hotels.length > 1) {
-            hotelContainer.innerHTML = currentTripResult.hotels.map((h, index) => {
-                const link = affiliate.getHotelLink(h.name, h.location, dateParams);
-                return `
-               <div class="hotel-option-wrapper" style="${index > 0 ? 'margin-top:20px; border-top:1px dashed #ccc; padding-top:20px;' : ''}">
-                   ${index > 0 ? '<div style="text-align:center; font-weight:bold; color:var(--primary); margin-bottom:15px;">— ODER —</div>' : ''}
-                   <a href="${link}" target="_blank" class="hotel-card" style="text-decoration:none; color:inherit; display:block;">
-                     <img src="${h.image}" alt="${h.name}">
-                     <div class="hotel-info">
-                       <h4>${h.name} <span style="font-size:0.7rem; background:var(--secondary); color:#fff; padding:2px 6px; border-radius:4px; vertical-align:middle; margin-left:5px;">${index === 0 ? 'Empfehlung' : 'Alternative'}</span> <span style="font-size:0.8rem; float:right;">↗️</span></h4>
-                       <p>📍 ${h.location} • ${h.nights} Nächte</p>
-                       <div class="stars">${'★'.repeat(h.rating)}</div>
-                     </div>
-                   </a>
-               </div>
-             `}).join('');
-        } else {
-            hotelContainer.innerHTML = currentTripResult.hotels.map(h => {
-                const link = affiliate.getHotelLink(h.name, h.location, dateParams);
-                return `
-               <a href="${link}" target="_blank" class="hotel-card" style="text-decoration:none; color:inherit; display:block;">
-                 <img src="${h.image}" alt="${h.name}">
-                 <div class="hotel-info">
-                   <h4>${h.name} <span style="font-size:0.8rem; float:right;">↗️</span></h4>
-                   <p>📍 ${h.location} • ${h.nights} Nächte</p>
-                   <div class="stars">${'★'.repeat(h.rating)}</div>
-                 </div>
-               </a>
-             `}).join('');
-        }
-    }
-
-    /* Itinerary Removed by User Request
-    const itinContainer = document.getElementById('res-itinerary');
-    if (itinContainer) itinContainer.innerHTML = currentTripResult.itinerary.map(day => `
-    <div class="itinerary-day">
-      <span class="day-badge">Tag ${day.day}</span>
-      <h4>${day.title}</h4>
-      <p>${day.desc}</p>
-    </div>
-  `).join('');
-  */
-    const itinContainer = document.getElementById('res-itinerary');
-    if (itinContainer) itinContainer.style.display = 'none'; // Hide it visually
-
-    // Sticky Footer Injection (if not exists)
-    let stickyFooter = document.getElementById('sticky-booking-footer');
-
-    // Generate Booking Link (Package or Flight)
-    const bookLink = affiliate.getPackageLink(currentTripResult.destination);
-    const carLink = affiliate.getCarRentalLink(currentTripResult.destination);
-
-    if (!stickyFooter) {
-        stickyFooter = document.createElement('div');
-        stickyFooter.id = 'sticky-booking-footer';
-        stickyFooter.className = 'sticky-footer';
-        stickyFooter.innerHTML = `
-        <div style="display:flex; flex-direction:column;">
-            <div class="sticky-price">ab 1.450€ <span style="font-size:0.8rem; font-weight:400; color:#555;">pro Person</span></div>
-            <small style="color:#888; font-size:0.7rem;">Inkl. Flug & Hotel</small>
-        </div>
-        <div style="display:flex; gap:10px;">
-            <button id="btn-share" title="Teilen" class="btn-secondary" style="padding: 10px 15px;">🔗</button>
-            ${showCar ? `<a href="${carRentalLink}" target="_blank" title="Mietwagen" class="btn-secondary" style="padding: 10px 15px; text-decoration:none;">🚗</a>` : ''}
-            <a href="${bookLink}" target="_blank" class="btn-primary" style="padding: 10px 20px; text-decoration:none; display:flex; align-items:center;">Jetzt buchen ↗️</a>
-        </div>
-       `;
-        document.getElementById('view-result').appendChild(stickyFooter);
-
-        // SImple animation trigger
-        setTimeout(() => stickyFooter.classList.add('visible'), 1000);
-
-        // Copy to Clipboard logic
-        document.getElementById('btn-share').addEventListener('click', () => {
+        const shareBtn = document.createElement('button');
+        shareBtn.id = 'header-share-btn';
+        shareBtn.className = 'btn-secondary';
+        shareBtn.innerHTML = '🔗 Plan teilen';
+        shareBtn.style.cssText = 'margin-top:15px; padding:8px 16px; font-size:0.9rem; display:inline-flex; align-items:center; gap:5px; align-self:start;';
+        shareBtn.onclick = () => {
             const text = `Ich plane einen Trip nach ${currentTripResult.destination}! 🌍✈️\n\n"${currentTripResult.summary}"\n\nErstellt mit AI Travel Planner.`;
-            navigator.clipboard.writeText(text).then(() => {
-                alert('Reise-Infos in die Zwischenablage kopiert! 📋');
-            });
-        });
+            navigator.clipboard.writeText(text).then(() => alert('Reiseplan in die Zwischenablage kopiert! 📋'));
+        };
 
-    } else {
-        // Update Link if re-rendering (simple cleanup or re-inject would be better, but we just update href)
-        const btn = stickyFooter.querySelector('.btn-primary');
-        if (btn) btn.href = bookLink;
+        const descContainer = document.querySelector('.result-header .header-content');
+        if (descContainer) {
+            descContainer.appendChild(shareBtn);
+        } else {
+            // Fallback if .header-content missing (bug fix)
+            const header = document.querySelector('.result-header');
+            if (header) header.appendChild(shareBtn);
+        }
 
-        stickyFooter.classList.remove('visible');
-        setTimeout(() => stickyFooter.classList.add('visible'), 500);
+
+        // --- 2. PREPARE CONTAINERS & DATA ---
+        const parentContainer = document.getElementById('res-content-area');
+        if (!parentContainer) {
+            alert("CRITICAL ERROR: 'res-content-area' not found in DOM.");
+            return;
+        }
+
+        // Clean EVERYTHING in the main container to rebuild clean
+        parentContainer.innerHTML = '';
+
+        // --- 0. INTRODUCTION (WHY THIS PLACE?) ---
+        const introSection = document.createElement('div');
+        introSection.className = 'section-card booking-section';
+        introSection.style.marginBottom = '40px';
+        introSection.innerHTML = `
+            <h3 style="color:var(--primary); margin-bottom:10px;">Warum ${currentTripResult.destination}?</h3>
+            <p style="font-size:1.1rem; line-height:1.6; color:#444;">
+                ${currentTripResult.summary || "Eine perfekte Reise basierend auf deinen Wünschen."}
+            </p>
+        `;
+        parentContainer.appendChild(introSection);
+
+
+        const dateParams = (state.preferences.dateMode === 'fixed' && state.preferences.startDate)
+            ? { start: state.preferences.startDate, end: state.preferences.endDate }
+            : null;
+
+        const guestInfo = {
+            adults: state.preferences.adults || 2,
+            children: state.preferences.children || 0,
+            rooms: 1
+        };
+
+
+        // --- 3. BUILD FLIGHT SECTION (STEP 1) ---
+        const flightLink = affiliate.getFlightLink(
+            state.preferences.departure[0]?.code,
+            currentTripResult.flights?.[0]?.to || '',
+            state.preferences.startDate
+        );
+
+        const step1Header = document.createElement('div');
+        step1Header.className = 'guide-step-header';
+        step1Header.innerHTML = `
+            <div style="display:flex; align-items:center; gap:15px; margin: 40px 0 20px 0;">
+                <div style="background:var(--primary); color:white; width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:bold; font-size:1.2rem;">1</div>
+                <div>
+                    <h3 style="margin:0; color:var(--text); font-family:var(--font-heading);">Anreise sichern</h3>
+                    <small style="color:#666;">Flugpreise schwanken stark. Buche zuerst den Flug, um deine Daten zu fixieren.</small>
+                </div>
+            </div>
+        `;
+
+        const flightSection = document.createElement('div');
+        flightSection.className = 'section-card booking-section';
+        flightSection.style.marginBottom = '30px';
+        flightSection.style.background = 'white'; // Clean look
+        flightSection.style.borderLeft = '5px solid #1565C0'; // Blue accent
+        flightSection.innerHTML = `
+            <div style="display:flex; align-items:center; gap:25px; flex-wrap:wrap;">
+                <div style="font-size:3.5rem;">✈️</div>
+                <div style="flex:1;">
+                    <h3 style="color:#0D47A1; margin-bottom:8px;">Flug nach ${currentTripResult.destination}</h3>
+                    <p style="margin:0; opacity:0.8; line-height:1.5;">Prüfe jetzt die besten Verbindungen. <br>
+                    ${state.preferences.dateMode === 'fixed'
+                ? `<span style="background:#E3F2FD; padding:2px 8px; border-radius:4px; font-size:0.9rem; color:#1565C0;">📅 ${state.preferences.startDate} - ${state.preferences.endDate}</span>`
+                : '<span style="background:#E3F2FD; padding:2px 8px; border-radius:4px; font-size:0.9rem; color:#1565C0;">📅 Zeitfenster wählbar</span>'}
+                    </p>
+                </div>
+                <div style="text-align:right;">
+                    <a href="${flightLink}" target="_blank" class="btn-xl" style="background:#1565C0; text-decoration:none; box-shadow:0 4px 10px rgba(21, 101, 192, 0.2);">
+                        Flüge prüfen ↗️
+                    </a>
+                    <div style="margin-top:10px; font-size:0.8rem; color:#888;">via Skyscanner / Kayak</div>
+                </div>
+            </div>
+        `;
+
+        // Inject Step 1
+        parentContainer.appendChild(step1Header);
+        parentContainer.appendChild(flightSection);
+
+
+        // --- 4. BUILD HOTEL SECTION (STEP 2) ---
+        // Hotel Header
+        const step2Header = document.createElement('h3');
+        step2Header.className = 'guide-step-header'; // Class for easy cleanup
+        step2Header.innerHTML = `
+            <div style="display:flex; align-items:center; gap:15px; margin: 50px 0 20px 0;">
+                <div style="background:var(--secondary); color:white; width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:bold; font-size:1.2rem;">2</div>
+                <div>
+                    <h3 style="margin:0; color:var(--text); font-family:var(--font-heading);">Unterkunft finden</h3>
+                    <small style="color:#666;">Sobald der Flug steht: Such dir dein perfektes Hotel.</small>
+                </div>
+            </div>
+        `;
+
+        parentContainer.appendChild(step2Header);
+
+        // We CREATE a new hotel container for the content
+        const step2Content = document.createElement('div');
+        step2Content.id = 'step2-hotel-content'; // New ID
+
+        // Hero Search Card (The generic search)
+        const generalSearchLink = affiliate.getHotelLink('', currentTripResult.destination, dateParams, guestInfo);
+
+        const heroSearchDiv = document.createElement('div');
+        heroSearchDiv.style.marginBottom = '40px';
+        heroSearchDiv.innerHTML = `
+            <div class="hero-search-card" style="background:linear-gradient(135deg, #2E7D32, #66BB6A); padding:35px; border-radius:20px; color:white; text-align:center; box-shadow:0 15px 40px rgba(46, 125, 50, 0.15); position:relative; overflow:hidden;">
+                <!-- Decorative Circle -->
+                <div style="position:absolute; top:-50px; right:-50px; width:150px; height:150px; background:rgba(255,255,255,0.1); border-radius:50%;"></div>
+                
+                <h2 style="margin:0 0 10px 0; font-size:2rem; font-family:var(--font-heading);">Traumhotel in ${currentTripResult.destination}</h2>
+                <p style="margin-bottom:30px; font-size:1.1rem; opacity:0.95;">Prüfe Live-Verfügbarkeiten für <strong>${guestInfo.adults} Erwachsene, ${guestInfo.children} Kinder</strong>.</p>
+                
+                <a href="${generalSearchLink}" target="_blank" class="btn-xl" style="background:white; color:#2E7D32; border:none; padding:18px 40px; font-size:1.2rem; display:inline-block; text-decoration:none; border-radius:50px; font-weight:bold; box-shadow:0 5px 15px rgba(0,0,0,0.2); transition:transform 0.2s;">
+                    Verfügbarkeit anzeigen ↗️
+                </a>
+                <p style="margin-top:20px; font-size:0.85rem; opacity:0.8;">Öffnet Booking.com in neuem Tab</p>
+            </div>
+        `;
+        step2Content.appendChild(heroSearchDiv);
+        parentContainer.appendChild(step2Content);
+
+        // Hotel Container ref for later use (optional components)
+        hotelContainer = step2Content;
+
+
+        // "Inspiration" List REMOVED by User Request
+        // We only show the Hero Search Card now.
+
+
+        // (Cleaned up: Continuing to next section...)
+
+
+
+        // --- 5. CAR RENTAL SECTION (OPTIONAL) ---
+        if (state.preferences.rentalCar) {
+            const carLink = affiliate.getCarRentalLink(currentTripResult.destination);
+
+            const carHeader = document.createElement('div');
+            carHeader.className = 'guide-step-header';
+            carHeader.innerHTML = `
+                 <div style="display:flex; align-items:center; gap:15px; margin: 50px 0 20px 0;">
+                    <div style="background:#E65100; color:white; width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:bold; font-size:1.2rem;">3</div>
+                    <div>
+                        <h3 style="margin:0; color:var(--text); font-family:var(--font-heading);">Mietwagen (Optional)</h3>
+                        <small style="color:#666;">Für maximale Flexibilität vor Ort.</small>
+                    </div>
+                </div>
+            `;
+
+            const carSection = document.createElement('div');
+            carSection.className = 'section-card booking-section';
+            carSection.style.background = '#FFF3E0';
+            carSection.style.borderLeft = '5px solid #EF6C00';
+            carSection.innerHTML = `
+                <div style="display:flex; align-items:center; gap:20px; flex-wrap:wrap;">
+                    <div style="font-size:3rem;">🚗</div>
+                    <div style="flex:1;">
+                        <h3 style="color:#E65100; margin-bottom:5px;">Mietwagen ab Flughafen/Ort</h3>
+                        <p style="margin:0; opacity:0.8;">Vergleiche Anbieter für den besten Preis.</p>
+                    </div>
+                    <a href="${carLink}" target="_blank" class="btn-primary" style="background:#EF6C00; text-decoration:none;">Angebote vergleichen ↗️</a>
+                </div>
+            `;
+
+            parentContainer.appendChild(carHeader);
+            parentContainer.appendChild(carSection);
+        }
+
+        // --- 6. LOCAL SECRETS (BONUS) ---
+        if (currentTripResult.activities || currentTripResult.localTips) {
+            const secretsContainer = document.createElement('div');
+            secretsContainer.className = 'section-card section-card-secrets';
+            secretsContainer.style.marginTop = '60px'; // More space
+            secretsContainer.style.background = '#fafafa';
+            secretsContainer.style.border = '1px dashed #ddd'; // Distinct "Note" look
+
+            let activitiesHTML = '';
+            if (currentTripResult.activities && currentTripResult.activities.length) {
+                activitiesHTML = `
+                    <div style="margin-bottom:25px;">
+                        <h4 style="color:var(--secondary); margin-bottom:10px;">🎒 Top Aktivitäten</h4>
+                        <ul style="padding-left:20px; color:var(--text-dark);">
+                            ${currentTripResult.activities.map(act => `<li style="margin-bottom:8px;">${act}</li>`).join('')}
+                        </ul>
+                    </div>
+                `;
+            }
+
+            let culinaryHTML = '';
+            if (currentTripResult.culinary) {
+                culinaryHTML = `
+                    <div style="margin-bottom:25px;">
+                        <h4 style="color:var(--secondary); margin-bottom:10px;">🍽️ Kulinarisches Highlight</h4>
+                        <p style="background:white; padding:15px; border-radius:12px; box-shadow:0 2px 10px rgba(0,0,0,0.03); display:inline-block;">
+                            must try: <strong>${currentTripResult.culinary}</strong> 🤤
+                        </p>
+                    </div>
+                `;
+            }
+
+            let tipsHTML = '';
+            if (currentTripResult.localTips && currentTripResult.localTips.length) {
+                tipsHTML = `
+                    <div>
+                        <h4 style="color:var(--secondary); margin-bottom:10px;">🤫 Insider Wissen</h4>
+                        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:15px;">
+                            ${currentTripResult.localTips.map(tip => `
+                                <div style="background:#FFF3E0; padding:15px; border-radius:12px; color:#E65100; font-size:0.9rem;">
+                                    💡 ${tip}
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+
+            secretsContainer.innerHTML = `
+                <div style="text-align:center; margin-bottom:20px;">
+                    <h3 style="font-family:var(--font-heading); font-size:2rem;">🗺️ Local Secrets</h3>
+                    <p style="color:#888;">Das wissen nur die Einheimischen...</p>
+                </div>
+                <div style="display:grid; grid-template-columns: 1fr; gap:20px;">
+                    ${activitiesHTML}
+                    ${culinaryHTML}
+                    ${tipsHTML}
+                </div>
+            `;
+
+            // Cleanup and append at very end (always to main parent)
+            const oldSecrets = parentContainer.querySelector('.section-card-secrets');
+            if (oldSecrets) oldSecrets.remove();
+
+            // We append to parent container at the end
+            parentContainer.appendChild(secretsContainer);
+        }
+
+        // Hide Step Indicator if we are not in Wizard anymore? No, wizard is hidden.
+
+        // Sticky Footer REMOVED by User Request
+        let stickyFooter = document.getElementById('sticky-booking-footer');
+        if (stickyFooter) stickyFooter.remove();
+
+        // --- BOTTOM SHARE BUTTON ---
+        // A nice closing action: "Share this plan with friends"
+        const shareFooterInfo = document.createElement('div');
+        shareFooterInfo.style.cssText = "text-align:center; margin-top:60px; padding:40px; background:white; border-radius:20px; box-shadow:0 5px 20px rgba(0,0,0,0.05);";
+        shareFooterInfo.innerHTML = `
+            <h3 style="margin-bottom:10px;">Gefällt dir dieser Plan? 👯‍♀️</h3>
+            <p style="color:#666; margin-bottom:20px;">Teile ihn mit deinen Freunden, um gemeinsam zu planen.</p>
+            <button class="btn-secondary" id="btn-share-bottom" style="padding:12px 25px; font-size:1rem; display:inline-flex; align-items:center; gap:8px;">
+                🔗 Reiseplan kopieren
+            </button>
+        `;
+
+        // Remove old if exists
+        const oldShareFooter = parentContainer.querySelector('.share-footer-section');
+        if (oldShareFooter) oldShareFooter.remove();
+
+        shareFooterInfo.classList.add('share-footer-section');
+        parentContainer.appendChild(shareFooterInfo);
+
+        document.getElementById('btn-share-bottom').onclick = () => {
+            const text = `Hey! Ich habe einen Trip nach ${currentTripResult.destination} geplant! 🌍✈️\n\n"${currentTripResult.summary}"\n\nLass uns das machen!`;
+            navigator.clipboard.writeText(text).then(() => alert('Link für Freunde kopiert! 👯‍♀️'));
+        };
+
+    } catch (err) {
+        console.error("Render Error:", err);
+        alert("UI Fehler: " + err.message);
     }
+
 }

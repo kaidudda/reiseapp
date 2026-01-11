@@ -15,7 +15,7 @@ export const affiliate = {
      * @param {string} city 
      * @param {object} dates {start, end} (optional)
      */
-    getHotelLink: (hotelName, city, dates) => {
+    getHotelLink: (hotelName, city, dates, guests) => {
         const query = encodeURIComponent(`${hotelName} ${city}`);
         const aid = PARTNER_IDS.booking !== 'YOUR_BOOKING_ID' ? `&aid=${PARTNER_IDS.booking}` : '';
 
@@ -25,6 +25,13 @@ export const affiliate = {
         // Add dates if available (Format: YYYY-MM-DD)
         if (dates && dates.start && dates.end) {
             url += `&checkin=${dates.start}&checkout=${dates.end}`;
+        }
+
+        // Add Guests
+        if (guests) {
+            if (guests.adults) url += `&group_adults=${guests.adults}`;
+            if (guests.children) url += `&group_children=${guests.children}`;
+            if (guests.rooms) url += `&no_rooms=${guests.rooms}`;
         }
 
         return url;

@@ -5,6 +5,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AI Travel Planner | Deine perfekte Reise</title>
+  <script>
+    window.onerror = function (msg, url, lineNo, columnNo, error) {
+      alert("GLOBAL ERROR: " + msg + "\nURL: " + url + "\nLine: " + lineNo);
+      return false;
+    };
+    window.onunhandledrejection = function (event) {
+      alert("UNHANDLED PROMISE: " + event.reason);
+    };
+  </script>
   <link
     href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=Playfair+Display:ital,wght@0,400;0,600;1,700&display=swap"
     rel="stylesheet">
@@ -17,7 +26,7 @@
 
     <!-- HEADER -->
     <header>
-      <a href="#" class="logo">AI Travel<span>Planner</span></a>
+      <a href="#" class="logo">AI Travel<span>Planner</span> <span class="author-tag">by Kai Dudda</span></a>
       <!-- Optional: User-Account Icon oder ähnliches -->
     </header>
 
@@ -67,36 +76,9 @@
         <button id="btn-restart" class="btn-secondary" style="margin-top:20px;">Neue Suche</button>
       </div>
 
-      <div class="trip-grid">
-        <!-- Main Content -->
-        <div class="trip-main">
-          <div class="section-card" style="border:1px solid var(--primary); background:rgba(255,255,255,0.8);">
-            <h3 style="color:var(--primary);">🌟 Unsere Empfehlung für dich</h3>
-            <p id="res-desc-long" style="font-size:1.1rem; line-height:1.6; color:#444;">
-              Basierend auf deinen Wünschen haben wir dieses Ziel ausgewählt. Es passt perfekt zu deinem Budget und
-              deinen Interessen.
-              Genieße die lokalen Highlights und entspanne dich in unseren top-bewerteten Unterkünften.
-            </p>
-          </div>
-        </div>
-
-        <!-- Sidebar -->
-        <div class="trip-sidebar">
-          <div class="section-card">
-            <h3>🏨 Empfohlene Hotels</h3>
-            <div id="res-hotels">
-              <!-- Items via JS -->
-            </div>
-          </div>
-
-          <div class="section-card" style="background:var(--text-dark); color:white;">
-            <h3 style="color:white; border-color:rgba(255,255,255,0.1);">✈️ Flug-Deal</h3>
-            <p>Direktflug • Qatar Airways</p>
-            <h2 style="font-size:2rem; margin:10px 0;">850€ <span style="font-size:1rem; opacity:0.7;">p.P.</span></h2>
-            <button class="btn-primary" style="width:100%; margin-top:10px; background:var(--secondary);">Jetzt
-              buchen</button>
-          </div>
-        </div>
+      <div id="res-content-area" class="result-body-container" style="max-width:800px; margin:0 auto; padding:20px;">
+        <!-- JS injects everything here -->
+        <div id="res-hotels"></div>
       </div>
       <!-- FOOTER -->
       <footer class="app-footer">

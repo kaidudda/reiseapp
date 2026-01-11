@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="de">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard | AI Travel Planner</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2A9D8F;
+            --secondary: #E76F51;
+            --bg: #F0F4F8;
+            --white: #ffffff;
+            --text: #1d3557;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .admin-card {
+            background: var(--white);
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            width: 90%;
+            max-width: 500px;
+            text-align: center;
+            position: relative;
+        }
+
+        h1 {
+            margin-bottom: 30px;
+            color: var(--primary);
+        }
+
+        .status-box {
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            font-weight: 600;
+        }
+
+        .status-box.active {
+            background: #E8F5E9;
+            color: #2E7D32;
+            border: 1px solid #C8E6C9;
+        }
+
+        .status-box.inactive {
+            background: #FFEBEE;
+            color: #C62828;
+            border: 1px solid #FFCDD2;
+        }
+
+        input {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+            margin-bottom: 20px;
+            box-sizing: border-box;
+            font-family: monospace;
+        }
+
+        input:focus {
+            border-color: var(--primary);
+            outline: none;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 1rem;
+            transition: all 0.2s;
+            display: inline-block;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+            width: 100%;
+            margin-bottom: 10px;
+        }
+
+        .btn-primary:hover {
+            background: #20796F;
+        }
+
+        .btn-danger {
+            background: transparent;
+            color: #d32f2f;
+            width: 100%;
+            border: 1px solid #d32f2f;
+        }
+
+        .btn-danger:hover {
+            background: #FFEBEE;
+        }
+
+        .back-link {
+            display: block;
+            margin-top: 30px;
+            color: #666;
+            text-decoration: none;
+        }
+
+        .back-link:hover {
+            color: var(--primary);
+        }
+
+        /* Login Overlay */
+        #login-overlay {
+            position: fixed;
+            inset: 0;
+            background: var(--bg);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- AUTHENTICATION -->
+    <div id="login-overlay">
+        <div class="admin-card">
+            <h1>🔒 Admin Login</h1>
+            <p style="margin-bottom:20px; color:#666;">Bitte Passwort eingeben.</p>
+            <input type="password" id="auth-input" placeholder="Passwort...">
+            <button onclick="checkAuth()" class="btn btn-primary">Login</button>
+            <a href="/" class="back-link">Zurück zur App</a>
+        </div>
+    </div>
+
+    <!-- DASHBOARD CONTENT -->
+    <div class="admin-card">
+        <h1>⚙️ Dashboard</h1>
+
+        <div id="status-display" class="status-box inactive">
+            Lade Status...
+        </div>
+
+        <div style="text-align:left; margin-bottom:5px; font-weight:600;">OpenAI API Key</div>
+        <input type="password" id="api-key-input" placeholder="sk-...">
+
+        <button onclick="saveKey()" class="btn btn-primary">Speichern 💾</button>
+        <button onclick="deleteKey()" class="btn btn-danger">Key löschen 🗑️</button>
+
+        <a href="/" class="back-link">← Zurück zur App</a>
+    </div>
+
+    <script>
+        // CONFIG
+        const PASSWORD = "admin"; // Simple MVP protection
+
+        // AUTH LOGIC
+        function checkAuth() {
+            const input = document.getElementById('auth-input');
+            if (input.value === PASSWORD) {
+                // Success: Hide overlay, show content
+                document.getElementById('login-overlay').classList.add('hidden');
+                // Persist session slightly? Or require logic every reload (safer)
+                // For MVP: Require every reload.
+                init();
+            } else {
+                alert("Falsches Passwort!");
+                input.value = "";
+            }
+        }
+
+        // Add Enter Key Support for Login
+        document.getElementById('auth-input').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') checkAuth();
+        });
+
+
+        // APP LOGIC
+        function init() {
+            const key = localStorage.getItem('openai_api_key');
+            updateUI(key);
+        }
+
+        function updateUI(key) {
+            const statusEl = document.getElementById('status-display');
+            const inputEl = document.getElementById('api-key-input');
+
+            if (key && key.startsWith('sk-')) {
+                statusEl.textContent = "✅ AI Service: AKTIV";
+                statusEl.className = 'status-box active';
+                inputEl.value = key;
+            } else {
+                statusEl.textContent = "⚠️ AI Service: INAKTIV (Mock Modus)";
+                statusEl.className = 'status-box inactive';
+                inputEl.value = '';
+            }
+        }
+
+        function saveKey() {
+            const input = document.getElementById('api-key-input');
+            const newKey = input.value.trim();
+
+            if (!newKey.startsWith('sk-')) {
+                alert("Fehler: Key muss mit 'sk-' beginnen.");
+                return;
+            }
+
+            localStorage.setItem('openai_api_key', newKey);
+            updateUI(newKey);
+            alert("Erfolgreich gespeichert!");
+        }
+
+        function deleteKey() {
+            if (confirm("Wirklich löschen? Die App fällt in den Mock-Modus zurück.")) {
+                localStorage.removeItem('openai_api_key');
+                updateUI(null);
+            }
+        }
+    </script>
+</body>
+
+</html>

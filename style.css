@@ -99,10 +99,26 @@ header {
   color: var(--text-dark);
   text-decoration: none;
   letter-spacing: -0.5px;
+  display: flex;
+  flex-direction: column;
+  line-height: 1;
 }
 
 .logo span {
   color: var(--secondary);
+}
+
+.author-tag {
+  display: block;
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: var(--text-light);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-top: 4px;
+  margin-left: 2px;
+  font-family: var(--font-body);
+  opacity: 0.8;
 }
 
 /* --- LANDING VIEW --- */
@@ -693,6 +709,32 @@ input[type=range].slider::-webkit-slider-runnable-track {
   opacity: 0.6;
   max-width: 600px;
   margin: 0 auto;
+}
+
+/* --- SETTINGS BUTTON --- */
+#btn-settings {
+  position: fixed;
+  bottom: 20px;
+  left: 20px;
+  font-size: 2rem;
+  cursor: pointer;
+  opacity: 0.8;
+  z-index: 9999;
+  transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  background: white;
+  border-radius: 50%;
+  width: 50px;
+  height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  border: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+#btn-settings:hover {
+  opacity: 1;
+  transform: scale(1.1) rotate(90deg);
 }
 
 /* --- LEGAL MODAL --- */
